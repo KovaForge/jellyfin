@@ -7,6 +7,8 @@ services:
     user: "${PUID:-1000}:${PGID:-1000}"
     environment:
       - TZ=${TZ:-UTC}
+      # Optional: colon- or semicolon-separated movie root paths whose immediate subfolders auto-sync into Jellyfin Collections
+      # - JELLYFIN_FOLDER_COLLECTION_PATHS=/media/film-series
     volumes:
       - ${JELLYFIN_CONFIG_DIR:-./config}:/config
       - ${JELLYFIN_CACHE_DIR:-./cache}:/cache

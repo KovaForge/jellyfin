@@ -43,3 +43,14 @@ curl -fsS http://127.0.0.1:8096/System/Info/Public
 ```
 
 It reports numeric `"Version":"12.4.0"` for `@jellyfin/sdk` / web client compatibility, while authenticated `GET /System/Info` reports `"PackageName":"kovaforge"` and `/jellyfin/jellyfin --version` reports `12.4.0-kovaforge`.
+
+## Folder-Based Film Series (Collections)
+
+To automatically group movies in franchise folders into Jellyfin Collections on every library scan (or manually via **Dashboard → Scheduled Tasks → Sync Folder Collections**), set `JELLYFIN_FOLDER_COLLECTION_PATHS` to one or more colon- or semicolon-separated root paths inside the container:
+
+```yaml
+environment:
+  - JELLYFIN_FOLDER_COLLECTION_PATHS=/media/film-series
+```
+
+Each immediate subdirectory under a configured root becomes a Jellyfin Collection (`BoxSet`) with its exact folder name, sorted by release date.
