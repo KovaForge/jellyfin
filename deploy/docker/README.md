@@ -44,7 +44,7 @@ curl -fsS http://127.0.0.1:8096/System/Info/Public
 
 It reports numeric `"Version":"12.4.0"` for `@jellyfin/sdk` / web client compatibility, while:
 - `X-Jellyfin-Fork` HTTP response header reports `KovaForge/12.4.0-kovaforge`
-- **Dashboard → Server → Build Version** displays `12.4-kovaforge (<git-sha>)`
+- **Dashboard → Server → Build Version** displays `12.4-kovaforge (<git-sha>)` (the patched Dashboard chunk is re-hashed and referenced from `runtime.bundle.js` and `index.html` so existing browsers pick up new builds automatically without clearing cache)
 - Authenticated `GET /System/Info` reports `"PackageName":"kovaforge"`
 - `/jellyfin/jellyfin --version` reports `12.4.0-kovaforge`
 

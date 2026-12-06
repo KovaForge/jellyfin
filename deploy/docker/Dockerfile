@@ -29,6 +29,15 @@ RUN chmod +x /jellyfin/jellyfin \
     && BUILD_TAG="12.4-kovaforge" \
     && if [ -n "${GIT_COMMIT}" ] && [ "${GIT_COMMIT}" != "unknown" ]; then BUILD_TAG="12.4-kovaforge (${GIT_COMMIT})"; fi \
     && sed -i "s|children:\"12.4\"|children:\"${BUILD_TAG}\"|" "${DASHBOARD_CHUNK}" \
-    && grep -q "children:\"${BUILD_TAG}\"" "${DASHBOARD_CHUNK}"
+    && grep -q "children:\"${BUILD_TAG}\"" "${DASHBOARD_CHUNK}" \
+    && OLD_HASH=$(basename "${DASHBOARD_CHUNK}" | sed -E 's|^index\.([^.]+)\.chunk\.js$|\1|') \
+    && NEW_HASH=$(sha256sum "${DASHBOARD_CHUNK}" | cut -c1-20) \
+    && [ -n "${OLD_HASH}" ] && [ "${OLD_HASH}" != "${NEW_HASH}" ] \
+    && mv "${DASHBOARD_CHUNK}" "/jellyfin/jellyfin-web/index.${NEW_HASH}.chunk.js" \
+    && sed -i "s|\"${OLD_HASH}\"|\"${NEW_HASH}\"|g" /jellyfin/jellyfin-web/runtime.bundle.js \
+    && grep -q "\"${NEW_HASH}\"" /jellyfin/jellyfin-web/runtime.bundle.js \
+    && RUNTIME_HASH=$(sha256sum /jellyfin/jellyfin-web/runtime.bundle.js | cut -c1-20) \
+    && sed -i -E "s|src=\"runtime\.bundle\.js\?[^\"]*\"|src=\"runtime.bundle.js?${RUNTIME_HASH}\"|" /jellyfin/jellyfin-web/index.html \
+    && grep -q "src=\"runtime.bundle.js?${RUNTIME_HASH}\"" /jellyfin/jellyfin-web/index.html
 
 ENTRYPOINT ["/jellyfin/jellyfin", "--package-name", "kovaforge"]
