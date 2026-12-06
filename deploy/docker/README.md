@@ -42,4 +42,4 @@ Verify the deployed fork version via `/System/Info/Public`:
 curl -fsS http://127.0.0.1:8096/System/Info/Public
 ```
 
-It should report `"Version":"12.4.0-kovaforge"`, and authenticated `GET /System/Info` will report `"PackageName":"kovaforge"`.
+It reports numeric `"Version":"12.4.0"` for `@jellyfin/sdk` / web client compatibility, while authenticated `GET /System/Info` reports `"PackageName":"kovaforge"` and `/jellyfin/jellyfin --version` reports `12.4.0-kovaforge`.
