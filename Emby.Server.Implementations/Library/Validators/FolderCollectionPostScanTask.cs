@@ -9,8 +9,13 @@ using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Controller.IO;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Globalization;
+using MediaBrowser.Model.IO;
+using MediaBrowser.Model.Net;
 using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Logging;
 
@@ -31,6 +36,8 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
     private readonly ILibraryManager _libraryManager;
     private readonly ICollectionManager _collectionManager;
     private readonly ILocalizationManager _localization;
+    private readonly IProviderManager _providerManager;
+    private readonly IFileSystem _fileSystem;
     private readonly ILogger<FolderCollectionPostScanTask> _logger;
 
     /// <summary>
@@ -39,16 +46,22 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
     /// <param name="libraryManager">The library manager.</param>
     /// <param name="collectionManager">The collection manager.</param>
     /// <param name="localization">The localization manager.</param>
+    /// <param name="providerManager">The provider manager.</param>
+    /// <param name="fileSystem">The filesystem helper.</param>
     /// <param name="logger">The logger.</param>
     public FolderCollectionPostScanTask(
         ILibraryManager libraryManager,
         ICollectionManager collectionManager,
         ILocalizationManager localization,
+        IProviderManager providerManager,
+        IFileSystem fileSystem,
         ILogger<FolderCollectionPostScanTask> logger)
     {
         _libraryManager = libraryManager;
         _collectionManager = collectionManager;
         _localization = localization;
+        _providerManager = providerManager;
+        _fileSystem = fileSystem;
         _logger = logger;
     }
 
@@ -86,7 +99,8 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
             return;
         }
 
-        var folderMoviesMap = new Dictionary<string, HashSet<Guid>>(StringComparer.OrdinalIgnoreCase);
+        var folderMoviesMap = new Dictionary<string, List<Movie>>(StringComparer.OrdinalIgnoreCase);
+        var seenMovieIds = new HashSet<Guid>();
         var startIndex = 0;
         const int PageSize = 1000;
 
@@ -113,18 +127,18 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
                 }
 
                 var folderName = TryExtractImmediateSubfolder(movie.Path, configuredRoots);
-                if (folderName is null)
+                if (folderName is null || !seenMovieIds.Add(movie.Id))
                 {
                     continue;
                 }
 
-                if (!folderMoviesMap.TryGetValue(folderName, out var movieIds))
+                if (!folderMoviesMap.TryGetValue(folderName, out var movieList))
                 {
-                    movieIds = new HashSet<Guid>();
-                    folderMoviesMap[folderName] = movieIds;
+                    movieList = new List<Movie>();
+                    folderMoviesMap[folderName] = movieList;
                 }
 
-                movieIds.Add(movie.Id);
+                movieList.Add(movie);
             }
 
             if (movies.Count < PageSize)
@@ -155,9 +169,11 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
         var numComplete = 0;
         var total = orderedEntries.Count;
 
-        foreach (var (folderName, movieIds) in orderedEntries)
+        foreach (var (folderName, moviesInFolder) in orderedEntries)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            var movieIds = moviesInFolder.Select(m => m.Id).ToList();
 
             try
             {
@@ -179,6 +195,8 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
                 {
                     await _collectionManager.AddToCollectionAsync(boxSet.Id, movieIds).ConfigureAwait(false);
                 }
+
+                await EnsureNameLockedAndArtworkAsync(boxSet, moviesInFolder, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -190,6 +208,75 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
         }
 
         progress.Report(100);
+    }
+
+    private async Task EnsureNameLockedAndArtworkAsync(BoxSet boxSet, List<Movie> moviesInFolder, CancellationToken cancellationToken)
+    {
+        if (!boxSet.LockedFields.Contains(MetadataField.Name))
+        {
+            boxSet.LockedFields = [.. boxSet.LockedFields, MetadataField.Name];
+            await boxSet.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!boxSet.HasImage(ImageType.Primary))
+        {
+            var refreshOptions = new MetadataRefreshOptions(new DirectoryService(_fileSystem))
+            {
+                MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+                ImageRefreshMode = MetadataRefreshMode.FullRefresh
+            };
+            await boxSet.RefreshMetadata(refreshOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (boxSet.HasImage(ImageType.Primary))
+        {
+            return;
+        }
+
+        var orderedMovies = moviesInFolder
+            .OrderBy(m => m.PremiereDate ?? DateTime.MaxValue)
+            .ThenBy(m => m.SortName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var updatedImages = false;
+        updatedImages |= await TryCopyImageFromMoviesAsync(boxSet, orderedMovies, ImageType.Primary, cancellationToken).ConfigureAwait(false);
+        if (!boxSet.HasImage(ImageType.Backdrop))
+        {
+            updatedImages |= await TryCopyImageFromMoviesAsync(boxSet, orderedMovies, ImageType.Backdrop, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (updatedImages)
+        {
+            await boxSet.UpdateToRepositoryAsync(ItemUpdateType.ImageUpdate, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<bool> TryCopyImageFromMoviesAsync(
+        BoxSet boxSet,
+        List<Movie> orderedMovies,
+        ImageType imageType,
+        CancellationToken cancellationToken)
+    {
+        foreach (var movie in orderedMovies)
+        {
+            var imageInfo = movie.GetImageInfo(imageType, 0);
+            if (imageInfo is null || !imageInfo.IsLocalFile || string.IsNullOrEmpty(imageInfo.Path) || !File.Exists(imageInfo.Path))
+            {
+                continue;
+            }
+
+            await using var stream = File.OpenRead(imageInfo.Path);
+            await _providerManager.SaveImage(
+                boxSet,
+                stream,
+                MimeTypes.GetMimeType(imageInfo.Path),
+                imageType,
+                null,
+                cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+
+        return false;
     }
 
     private static string[] ParseConfiguredRoots(string? rawValue)

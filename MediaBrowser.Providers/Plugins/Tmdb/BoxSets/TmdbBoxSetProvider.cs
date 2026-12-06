@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -108,9 +109,24 @@ namespace MediaBrowser.Providers.Plugins.Tmdb.BoxSets
                 var cleanedName = TmdbUtils.CleanName(parsedName.Name);
                 var searchResults = await _tmdbClientManager.SearchCollectionAsync(cleanedName, language, info.MetadataCountryCode, cancellationToken).ConfigureAwait(false);
 
+                if (searchResults is null || searchResults.Count == 0)
+                {
+                    foreach (var fallbackName in GetFallbackSearchNames(info.Name, cleanedName))
+                    {
+                        searchResults = await _tmdbClientManager.SearchCollectionAsync(fallbackName, language, info.MetadataCountryCode, cancellationToken).ConfigureAwait(false);
+                        if (searchResults is not null && searchResults.Count > 0)
+                        {
+                            break;
+                        }
+                    }
+                }
+
                 if (searchResults is not null && searchResults.Count > 0)
                 {
-                    tmdbId = searchResults[0].Id;
+                    var match = info.Name.Contains("reboot", StringComparison.OrdinalIgnoreCase)
+                        ? searchResults.FirstOrDefault(r => r.Name is not null && r.Name.Contains("reboot", StringComparison.OrdinalIgnoreCase)) ?? searchResults[0]
+                        : searchResults[0];
+                    tmdbId = match.Id;
                 }
             }
 
@@ -145,6 +161,79 @@ namespace MediaBrowser.Providers.Plugins.Tmdb.BoxSets
         public Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken)
         {
             return _httpClientFactory.CreateClient(NamedClient.Default).GetAsync(url, cancellationToken);
+        }
+
+        private static IReadOnlyList<string> GetFallbackSearchNames(string rawName, string cleanedName)
+        {
+            var candidates = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { cleanedName };
+
+            void AddCandidate(string? value)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return;
+                }
+
+                var trimmed = TmdbUtils.CleanName(value.Trim());
+                if (!string.IsNullOrWhiteSpace(trimmed) && seen.Add(trimmed))
+                {
+                    candidates.Add(trimmed);
+                }
+            }
+
+            var withoutParens = StripTrailingParenthetical(rawName);
+            AddCandidate(withoutParens);
+
+            foreach (var baseName in new[] { rawName, withoutParens, cleanedName })
+            {
+                var stripped = StripSeriesSuffixes(baseName);
+                AddCandidate(stripped);
+            }
+
+            return candidates;
+        }
+
+        private static string StripTrailingParenthetical(string value)
+        {
+            var trimmed = value.TrimEnd();
+            if (!trimmed.EndsWith(')'))
+            {
+                return trimmed;
+            }
+
+            var openIdx = trimmed.LastIndexOf('(');
+            return openIdx > 0 ? trimmed[..openIdx].TrimEnd() : trimmed;
+        }
+
+        private static string StripSeriesSuffixes(string value)
+        {
+            string[] suffixes =
+            [
+                " film series",
+                " trilogy",
+                " series",
+                " franchise",
+                " saga",
+                " collection"
+            ];
+
+            var current = value.Trim();
+            var changed = true;
+            while (changed)
+            {
+                changed = false;
+                foreach (var suffix in suffixes)
+                {
+                    if (current.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        current = current[..^suffix.Length].TrimEnd();
+                        changed = true;
+                    }
+                }
+            }
+
+            return current;
         }
     }
 }
