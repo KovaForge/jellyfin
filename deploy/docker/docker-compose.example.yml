@@ -1,0 +1,13 @@
+services:
+  jellyfin:
+    image: kovaforge-jellyfin:12.4-kovaforge
+    container_name: jellyfin
+    restart: unless-stopped
+    network_mode: host
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      - TZ=${TZ:-UTC}
+    volumes:
+      - ${JELLYFIN_CONFIG_DIR:-./config}:/config
+      - ${JELLYFIN_CACHE_DIR:-./cache}:/cache
+      - ${MEDIA_DIR:-/mnt/media}:/media:ro
