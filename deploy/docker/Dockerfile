@@ -24,6 +24,11 @@ RUN mv /jellyfin/jellyfin-web /tmp/jellyfin-web \
 
 COPY --from=server-build /out/ /jellyfin/
 
-RUN chmod +x /jellyfin/jellyfin
+RUN chmod +x /jellyfin/jellyfin \
+    && DASHBOARD_CHUNK=$(grep -l 'LabelBuildVersion' /jellyfin/jellyfin-web/index.*.chunk.js) \
+    && BUILD_TAG="12.4-kovaforge" \
+    && if [ -n "${GIT_COMMIT}" ] && [ "${GIT_COMMIT}" != "unknown" ]; then BUILD_TAG="12.4-kovaforge (${GIT_COMMIT})"; fi \
+    && sed -i "s|children:\"12.4\"|children:\"${BUILD_TAG}\"|" "${DASHBOARD_CHUNK}" \
+    && grep -q "children:\"${BUILD_TAG}\"" "${DASHBOARD_CHUNK}"
 
 ENTRYPOINT ["/jellyfin/jellyfin", "--package-name", "kovaforge"]

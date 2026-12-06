@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mime;
+using System.Reflection;
 using System.Text;
 using Emby.Server.Implementations.EntryPoints;
 using Emby.Server.Implementations.Localization;
@@ -172,6 +173,11 @@ namespace Jellyfin.Server
         {
             app.UseBaseUrlRedirection();
 
+            var forkVersion = typeof(Startup).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                ?? _serverApplicationHost.ApplicationVersionString;
+            var forkHeaderValue = $"KovaForge/{forkVersion}";
+
             // Wrap rest of configuration so everything only listens on BaseUrl.
             var config = _serverConfigurationManager.GetNetworkConfiguration();
             app.Map(config.BaseUrl, mainApp =>
@@ -185,6 +191,12 @@ namespace Jellyfin.Server
                 mainApp.UseMiddleware<ExceptionMiddleware>();
 
                 mainApp.UseMiddleware<ResponseTimeMiddleware>();
+
+                mainApp.Use(async (context, next) =>
+                {
+                    context.Response.Headers["X-Jellyfin-Fork"] = forkHeaderValue;
+                    await next().ConfigureAwait(false);
+                });
 
                 mainApp.UseWebSockets();
 
