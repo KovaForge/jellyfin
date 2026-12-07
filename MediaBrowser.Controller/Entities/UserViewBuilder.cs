@@ -11,7 +11,6 @@ using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
-using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.TV;
@@ -237,14 +236,21 @@ namespace MediaBrowser.Controller.Entities
 
         private QueryResult<BaseItem> GetTvFranchises(User user, InternalItemsQuery query)
         {
+            var tvFolderIds = _libraryManager.GetUserRootFolder().GetChildren(user, true)
+                .OfType<ICollectionFolder>()
+                .Where(i => i.CollectionType == CollectionType.tvshows)
+                .Select(i => i.Id)
+                .ToArray();
+
             var boxSets = _libraryManager.GetItemList(new InternalItemsQuery(user)
             {
                 IncludeItemTypes = [BaseItemKind.BoxSet],
                 Recursive = true,
-                EnableTotalRecordCount = false
-            }).OfType<BoxSet>();
+                EnableTotalRecordCount = false,
+                LinkedChildAncestorIds = tvFolderIds
+            });
 
-            return GetResult(boxSets.Where(i => ContainsSeries(i.GetLinkedChildren(user))), query);
+            return GetResult(boxSets, query);
         }
 
         private QueryResult<BaseItem> GetMovieLatest(Folder parent, User user, InternalItemsQuery query)

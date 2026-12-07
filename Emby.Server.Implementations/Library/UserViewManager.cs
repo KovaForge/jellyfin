@@ -15,8 +15,6 @@ using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
-using MediaBrowser.Controller.Entities.Movies;
-using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Model.Channels;
@@ -111,7 +109,7 @@ namespace Emby.Server.Implementations.Library
                 }
             }
 
-            if (folders.OfType<ICollectionFolder>().Any(i => i.CollectionType == CollectionType.tvshows) && HasTvFranchise(user))
+            if (folders.OfType<ICollectionFolder>().Any(i => i.CollectionType == CollectionType.tvshows) && HasTvFranchise(user, folders))
             {
                 list.Add(_libraryManager.GetNamedView(user, "TV Franchise", CollectionType.tvfranchise, "TV Franchise"));
             }
@@ -165,15 +163,22 @@ namespace Emby.Server.Implementations.Library
                 .ToArray();
         }
 
-        private bool HasTvFranchise(User user)
+        private bool HasTvFranchise(User user, IReadOnlyList<Folder> folders)
         {
+            var tvFolderIds = folders.OfType<ICollectionFolder>()
+                .Where(i => i.CollectionType == CollectionType.tvshows)
+                .Select(i => i.Id)
+                .ToArray();
+
             return _libraryManager.GetItemList(new InternalItemsQuery(user)
             {
                 IncludeItemTypes = [BaseItemKind.BoxSet],
                 Recursive = true,
+                Limit = 1,
                 EnableTotalRecordCount = false,
+                LinkedChildAncestorIds = tvFolderIds,
                 DtoOptions = DtoOptions.StoredColumnsOnly
-            }).OfType<BoxSet>().Any(i => i.IsVisible(user) && i.GetLinkedChildren(user).Any(child => child is Series));
+            }).Any(i => i.IsVisible(user));
         }
 
         private bool HasVisibleItem(BaseItemKind itemKind, IReadOnlyList<Folder> folders, User user)
