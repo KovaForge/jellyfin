@@ -681,7 +681,7 @@ public class SkiaEncoder : IImageEncoder
         var hasBackgroundColor = !string.IsNullOrWhiteSpace(options.BackgroundColor);
         var hasForegroundColor = !string.IsNullOrWhiteSpace(options.ForegroundLayer);
         var blur = options.Blur ?? 0;
-        var hasIndicator = options.UnplayedCount.HasValue || !options.PercentPlayed.Equals(0);
+        var hasIndicator = options.UnplayedCount.HasValue || !options.PercentPlayed.Equals(0) || !string.IsNullOrWhiteSpace(options.BadgeText);
 
         using var bitmap = inputFormat.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase)
             ? GetBitmapFromSvg(inputPath)
@@ -886,6 +886,11 @@ public class SkiaEncoder : IImageEncoder
             if (options.PercentPlayed > 0)
             {
                 PercentPlayedDrawer.Process(canvas, currentImageSize, options.PercentPlayed);
+            }
+
+            if (!string.IsNullOrWhiteSpace(options.BadgeText))
+            {
+                BadgeIndicator.DrawBadge(canvas, currentImageSize, options.BadgeText);
             }
         }
         catch (Exception ex)

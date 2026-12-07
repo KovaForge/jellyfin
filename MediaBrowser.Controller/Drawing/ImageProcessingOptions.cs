@@ -52,6 +52,8 @@ namespace MediaBrowser.Controller.Drawing
 
         public string ForegroundLayer { get; set; }
 
+        public string BadgeText { get; set; }
+
         public bool RequiresAutoOrientation { get; set; }
 
         private bool HasDefaultOptions(string originalImagePath)
@@ -113,7 +115,8 @@ namespace MediaBrowser.Controller.Drawing
                 !UnplayedCount.HasValue &&
                 !Blur.HasValue &&
                 string.IsNullOrEmpty(BackgroundColor) &&
-                string.IsNullOrEmpty(ForegroundLayer);
+                string.IsNullOrEmpty(ForegroundLayer) &&
+                string.IsNullOrEmpty(BadgeText);
         }
 
         private bool IsFormatSupported(string originalImagePath)

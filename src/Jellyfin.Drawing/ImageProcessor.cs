@@ -21,6 +21,7 @@ using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Net;
 using Microsoft.Extensions.Logging;
+using Movie = MediaBrowser.Controller.Entities.Movies.Movie;
 using Photo = MediaBrowser.Controller.Entities.Photo;
 
 namespace Jellyfin.Drawing;
@@ -40,6 +41,7 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
     private readonly IFileSystem _fileSystem;
     private readonly IServerApplicationPaths _appPaths;
     private readonly IImageEncoder _imageEncoder;
+    private readonly IDuplicateMovieBadgeProvider? _duplicateMovieBadgeProvider;
 
     private readonly AsyncNonKeyedLocker _parallelEncodingLimit;
 
@@ -53,17 +55,20 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
     /// <param name="fileSystem">The filesystem.</param>
     /// <param name="imageEncoder">The image encoder.</param>
     /// <param name="config">The configuration.</param>
+    /// <param name="duplicateMovieBadgeProvider">The optional duplicate movie badge provider.</param>
     public ImageProcessor(
         ILogger<ImageProcessor> logger,
         IServerApplicationPaths appPaths,
         IFileSystem fileSystem,
         IImageEncoder imageEncoder,
-        IServerConfigurationManager config)
+        IServerConfigurationManager config,
+        IDuplicateMovieBadgeProvider? duplicateMovieBadgeProvider = null)
     {
         _logger = logger;
         _fileSystem = fileSystem;
         _imageEncoder = imageEncoder;
         _appPaths = appPaths;
+        _duplicateMovieBadgeProvider = duplicateMovieBadgeProvider;
 
         var semaphoreCount = config.Configuration.ParallelImageEncodingLimit;
         if (semaphoreCount < 1)
@@ -166,6 +171,14 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             }
         }
 
+        if (string.IsNullOrEmpty(options.BadgeText)
+            && item is Movie
+            && originalImage.Type == ImageType.Primary
+            && options.ImageIndex == 0)
+        {
+            options.BadgeText = _duplicateMovieBadgeProvider?.GetBadgeText(item);
+        }
+
         if (options.HasDefaultOptions(originalImagePath, originalImageSize) && (!autoOrient || !options.RequiresAutoOrientation))
         {
             // Just spit out the original file if all the options are default
@@ -190,7 +203,8 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             options.UnplayedCount,
             options.Blur,
             options.BackgroundColor,
-            options.ForegroundLayer);
+            options.ForegroundLayer,
+            options.BadgeText);
 
         try
         {
@@ -276,7 +290,8 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             options.UnplayedCount,
             options.Blur,
             options.BackgroundColor,
-            options.ForegroundLayer);
+            options.ForegroundLayer,
+            options.BadgeText);
 
     private string GetCacheFilePath(
         string originalPath,
@@ -293,7 +308,8 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         int? unwatchedCount,
         int? blur,
         string backgroundColor,
-        string foregroundLayer)
+        string foregroundLayer,
+        string? badgeText)
     {
         var filename = new StringBuilder(256);
         filename.Append(originalPath);
@@ -373,6 +389,12 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             filename.Append(foregroundLayer);
         }
 
+        if (!string.IsNullOrEmpty(badgeText))
+        {
+            filename.Append(",badge=");
+            filename.Append(badgeText);
+        }
+
         filename.Append(",v=");
         filename.Append(Version);
 
@@ -437,7 +459,18 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
     /// <inheritdoc />
     public string GetImageCacheTag(BaseItem item, ItemImageInfo image)
-        => GetImageCacheTag(item.Path, image.DateModified);
+    {
+        if (item is Movie && image.Type == ImageType.Primary)
+        {
+            var badge = _duplicateMovieBadgeProvider?.GetBadgeText(item);
+            if (!string.IsNullOrEmpty(badge))
+            {
+                return GetImageCacheTag($"{item.Path}|badge={badge}", image.DateModified);
+            }
+        }
+
+        return GetImageCacheTag(item.Path, image.DateModified);
+    }
 
     /// <inheritdoc />
     public string GetImageCacheTag(BaseItemDto item, ItemImageInfo image)

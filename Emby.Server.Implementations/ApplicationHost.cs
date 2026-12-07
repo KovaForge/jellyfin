@@ -22,6 +22,7 @@ using Emby.Server.Implementations.Configuration;
 using Emby.Server.Implementations.Cryptography;
 using Emby.Server.Implementations.Data;
 using Emby.Server.Implementations.Devices;
+using Emby.Server.Implementations.Drawing;
 using Emby.Server.Implementations.Dto;
 using Emby.Server.Implementations.HttpServer.Security;
 using Emby.Server.Implementations.IO;
@@ -590,6 +591,7 @@ namespace Emby.Server.Implementations
 
             serviceCollection.AddSingleton<IWebSocketManager, WebSocketManager>();
 
+            serviceCollection.AddSingleton<IDuplicateMovieBadgeProvider, DuplicateMovieBadgeService>();
             serviceCollection.AddSingleton<IImageProcessor, ImageProcessor>();
 
             serviceCollection.AddSingleton<ITVSeriesManager, TVSeriesManager>();

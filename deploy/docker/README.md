@@ -72,3 +72,7 @@ For TV clients (such as Apple TV **Swiftfin**) where typing passwords or 6-digit
   - `JELLYFIN_QUICKCONNECT_WEBHOOK_FORMAT` — `json` or `ntfy` (auto-detects `ntfy` when the webhook host contains `ntfy`, otherwise `json`).
   - `JELLYFIN_QUICKCONNECT_WEBHOOK_TOKEN` — optional Bearer token sent as `Authorization: Bearer <token>`.
   - `JELLYFIN_QUICKCONNECT_PUBLIC_URL` — optional base URL used to build `approveUrl` (`<public-url>/quickconnect?code=...`); falls back to the incoming request host when unset.
+
+## Duplicate Movie Poster Badges
+
+When multiple copies of the same movie exist as separate library items (e.g. a `480p` and a `1080p` release), `KovaForge/jellyfin` automatically draws a small pill badge in the top-right corner of each duplicate's Primary poster showing only what differs (edition, resolution, HDR/DV, video codec, audio codec, channels, container, part number, or file size). To disable this behavior, set `JELLYFIN_DUPLICATE_MOVIE_BADGES=false`.
