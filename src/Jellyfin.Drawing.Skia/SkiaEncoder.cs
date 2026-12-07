@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using BlurHashSharp.SkiaSharp;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Configuration;
@@ -24,10 +25,6 @@ namespace Jellyfin.Drawing.Skia;
 public class SkiaEncoder : IImageEncoder
 {
     private const string SvgFormat = "svg";
-
-    // The light sharpening kernel applied after resizing, see ResizeImage.
-    private const float SharpenCenterWeight = 1.4f;
-    private const float SharpenNeighborWeight = -0.1f;
 
     private static readonly HashSet<string> _transparentImageTypes = new(StringComparer.OrdinalIgnoreCase) { ".png", ".gif", ".webp" };
     private readonly ILogger<SkiaEncoder> _logger;
@@ -617,11 +614,15 @@ public class SkiaEncoder : IImageEncoder
         }
 
         var length = stride * height;
+        var rowByteLength = width * 4;
         var source = ArrayPool<byte>.Shared.Rent(length);
         var result = ArrayPool<byte>.Shared.Rent(length);
         try
         {
             Marshal.Copy(pixels, source, 0, length);
+
+            var useSimd = Vector128.IsHardwareAccelerated && rowByteLength >= 24;
+            var simdLimit = rowByteLength - 20;
 
             for (var y = 0; y < height; y++)
             {
@@ -630,22 +631,35 @@ public class SkiaEncoder : IImageEncoder
                 var up = y == 0 ? row : row - stride;
                 var down = y == height - 1 ? row : row + stride;
 
-                for (var x = 0; x < width; x++)
+                var startCol = 0;
+                if (useSimd)
                 {
-                    var col = x * 4;
-                    var left = x == 0 ? col : col - 4;
-                    var right = x == width - 1 ? col : col + 4;
+                    SharpenRowEdgePixels(source, result, row, up, down, rowByteLength, 0, 1);
 
-                    for (var channel = 0; channel < 4; channel++)
+                    var col = 4;
+                    for (; col <= simdLimit; col += 16)
                     {
-                        var value = (SharpenCenterWeight * source[row + col + channel])
-                            + (SharpenNeighborWeight * (source[up + col + channel]
-                                + source[down + col + channel]
-                                + source[row + left + channel]
-                                + source[row + right + channel]));
-                        result[row + col + channel] = (byte)Math.Clamp((int)(value + 0.5f), 0, 255);
+                        var centerVec = Vector128.LoadUnsafe(ref source[row + col]);
+                        var upVec = Vector128.LoadUnsafe(ref source[up + col]);
+                        var downVec = Vector128.LoadUnsafe(ref source[down + col]);
+                        var leftVec = Vector128.LoadUnsafe(ref source[row + col - 4]);
+                        var rightVec = Vector128.LoadUnsafe(ref source[row + col + 4]);
+
+                        var (cLo, cHi) = Vector128.Widen(centerVec);
+                        var (uLo, uHi) = Vector128.Widen(upVec);
+                        var (dLo, dHi) = Vector128.Widen(downVec);
+                        var (lLo, lHi) = Vector128.Widen(leftVec);
+                        var (rLo, rHi) = Vector128.Widen(rightVec);
+
+                        var resLo = SharpenEightBytes(cLo, uLo, dLo, lLo, rLo);
+                        var resHi = SharpenEightBytes(cHi, uHi, dHi, lHi, rHi);
+                        Vector128.Narrow(resLo, resHi).StoreUnsafe(ref result[row + col]);
                     }
+
+                    startCol = col / 4;
                 }
+
+                SharpenRowEdgePixels(source, result, row, up, down, rowByteLength, startCol, width);
             }
 
             Marshal.Copy(result, 0, pixels, length);
@@ -654,6 +668,50 @@ public class SkiaEncoder : IImageEncoder
         {
             ArrayPool<byte>.Shared.Return(source);
             ArrayPool<byte>.Shared.Return(result);
+        }
+    }
+
+    private static Vector128<ushort> SharpenEightBytes(
+        Vector128<ushort> center,
+        Vector128<ushort> up,
+        Vector128<ushort> down,
+        Vector128<ushort> left,
+        Vector128<ushort> right)
+    {
+        var neighborSum = up + down + left + right;
+        var weighted = (center.AsInt16() * (short)14) - neighborSum.AsInt16() + Vector128.Create((short)5);
+        var clamped = Vector128.Min(Vector128.Max(weighted, Vector128<short>.Zero), Vector128.Create((short)2555)).AsUInt16();
+
+        var (lo32, hi32) = Vector128.Widen(clamped);
+        var reciprocal = Vector128.Create(6554u);
+        return Vector128.Narrow((lo32 * reciprocal) >>> 16, (hi32 * reciprocal) >>> 16);
+    }
+
+    private static void SharpenRowEdgePixels(
+        byte[] source,
+        byte[] result,
+        int row,
+        int up,
+        int down,
+        int rowByteLength,
+        int startX,
+        int endX)
+    {
+        for (var x = startX; x < endX; x++)
+        {
+            var col = x * 4;
+            var left = col == 0 ? col : col - 4;
+            var right = col + 4 >= rowByteLength ? col : col + 4;
+
+            for (var channel = 0; channel < 4; channel++)
+            {
+                var center = source[row + col + channel];
+                var neighbors = source[up + col + channel]
+                    + source[down + col + channel]
+                    + source[row + left + channel]
+                    + source[row + right + channel];
+                result[row + col + channel] = (byte)Math.Clamp(((14 * center) - neighbors + 5) / 10, 0, 255);
+            }
         }
     }
 

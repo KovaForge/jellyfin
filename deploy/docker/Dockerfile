@@ -7,6 +7,7 @@ RUN dotnet publish Jellyfin.Server/Jellyfin.Server.csproj \
     --configuration Release \
     --self-contained \
     --runtime linux-x64 \
+    -p:PublishReadyToRun=true \
     -p:DebugSymbols=false \
     -p:DebugType=none \
     --output /out
@@ -39,5 +40,7 @@ RUN chmod +x /jellyfin/jellyfin \
     && RUNTIME_HASH=$(sha256sum /jellyfin/jellyfin-web/runtime.bundle.js | cut -c1-20) \
     && sed -i -E "s|src=\"runtime\.bundle\.js\?[^\"]*\"|src=\"runtime.bundle.js?${RUNTIME_HASH}\"|" /jellyfin/jellyfin-web/index.html \
     && grep -q "src=\"runtime.bundle.js?${RUNTIME_HASH}\"" /jellyfin/jellyfin-web/index.html
+
+ENV DOTNET_TieredPGO=1
 
 ENTRYPOINT ["/jellyfin/jellyfin", "--package-name", "kovaforge"]

@@ -5,10 +5,12 @@ using Jellyfin.Api.Models.StartupDtos;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller.Configuration;
+using MediaBrowser.Controller.HostBlending;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Api.Controllers;
 
@@ -20,16 +22,26 @@ public class StartupController : BaseJellyfinApiController
 {
     private readonly IServerConfigurationManager _config;
     private readonly IUserManager _userManager;
+    private readonly IHostBlendingService? _hostBlendingService;
+    private readonly ILogger<StartupController>? _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StartupController" /> class.
     /// </summary>
     /// <param name="config">The server configuration manager.</param>
     /// <param name="userManager">The user manager.</param>
-    public StartupController(IServerConfigurationManager config, IUserManager userManager)
+    /// <param name="hostBlendingService">The optional host blending service.</param>
+    /// <param name="logger">The optional logger.</param>
+    public StartupController(
+        IServerConfigurationManager config,
+        IUserManager userManager,
+        IHostBlendingService? hostBlendingService = null,
+        ILogger<StartupController>? logger = null)
     {
         _config = config;
         _userManager = userManager;
+        _hostBlendingService = hostBlendingService;
+        _logger = logger;
     }
 
     /// <summary>
@@ -41,6 +53,15 @@ public class StartupController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public ActionResult CompleteWizard()
     {
+        try
+        {
+            _hostBlendingService?.ApplyDefaultsIfUnconfigured();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogWarning(ex, "Host Blending auto-tuning skipped during startup wizard completion");
+        }
+
         _config.Configuration.IsStartupWizardCompleted = true;
         _config.SaveConfiguration();
         return NoContent();

@@ -76,3 +76,10 @@ For TV clients (such as Apple TV **Swiftfin**) where typing passwords or 6-digit
 ## Duplicate Movie Poster Badges
 
 When multiple copies of the same movie exist as separate library items (e.g. a `480p` and a `1080p` release), `KovaForge/jellyfin` automatically draws a small pill badge in the top-right corner of each duplicate's Primary poster showing only what differs (edition, resolution, HDR/DV, video codec, audio codec, channels, container, part number, or file size). To disable this behavior, set `JELLYFIN_DUPLICATE_MOVIE_BADGES=false`.
+
+## Host Blending (Hardware Adaptation)
+
+Under **Dashboard → Server → Host Blending** (and automatically during initial onboarding when `POST /Startup/Complete` finishes), Jellyfin probes the underlying host PC's CPU (physical cores, logical threads, ISA flags), GPU render/device nodes, RAM capacity, SSD vs HDD backing storage, network mounts, and library codec profile:
+
+- **One-click adaptation (`GET /System/HostBlending`, `POST /System/HostBlending/Apply`):** Recommends and applies host-compatible hardware acceleration (`nvenc`, `qsv`, `vaapi`, or safe `none` for legacy GPUs), transcode throttling, segment cleanup, encoding threads, x264 preset, image encoding limit, and library scan concurrency.
+- **Built-in runtime & Skia optimisations:** ReadyToRun compilation + Dynamic PGO (`DOTNET_TieredPGO=1`), SIMD-accelerated `SkiaEncoder.SharpenInPlace`, and diff-before-write collection syncing.

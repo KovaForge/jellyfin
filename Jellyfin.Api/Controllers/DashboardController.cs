@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Mime;
+using System.Text;
 using Jellyfin.Api.Attributes;
+using Jellyfin.Api.Helpers;
 using Jellyfin.Api.Models;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Common.Plugins;
@@ -54,6 +56,7 @@ public class DashboardController : BaseJellyfinApiController
         [FromQuery] bool? enableInMainMenu)
     {
         var configPages = _pluginManager.Plugins.SelectMany(GetConfigPages).ToList();
+        configPages.Add(HostBlendingPage.GetPageInfo());
 
         if (enableInMainMenu.HasValue)
         {
@@ -76,6 +79,11 @@ public class DashboardController : BaseJellyfinApiController
     [ProducesFile(MediaTypeNames.Text.Html, "application/x-javascript")]
     public ActionResult GetDashboardConfigurationPage([FromQuery] string? name)
     {
+        if (string.Equals(name, HostBlendingPage.PageName, StringComparison.OrdinalIgnoreCase))
+        {
+            return Content(HostBlendingPage.GetHtml(), MediaTypeNames.Text.Html, Encoding.UTF8);
+        }
+
         var altPage = GetPluginPages().FirstOrDefault(p => string.Equals(p.Item1.Name, name, StringComparison.OrdinalIgnoreCase));
         if (altPage is null)
         {

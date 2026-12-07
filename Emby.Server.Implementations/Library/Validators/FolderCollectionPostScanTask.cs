@@ -193,7 +193,15 @@ public class FolderCollectionPostScanTask : ILibraryPostScanTask, IScheduledTask
                 }
                 else
                 {
-                    await _collectionManager.AddToCollectionAsync(boxSet.Id, movieIds).ConfigureAwait(false);
+                    var existingIds = boxSet.LinkedChildren
+                        .Where(lc => lc.ItemId.HasValue)
+                        .Select(lc => lc.ItemId!.Value)
+                        .ToHashSet();
+                    var missingMovieIds = movieIds.Where(id => !existingIds.Contains(id)).ToList();
+                    if (missingMovieIds.Count > 0)
+                    {
+                        await _collectionManager.AddToCollectionAsync(boxSet.Id, missingMovieIds).ConfigureAwait(false);
+                    }
                 }
 
                 await EnsureNameLockedAndArtworkAsync(boxSet, moviesInFolder, cancellationToken).ConfigureAwait(false);
