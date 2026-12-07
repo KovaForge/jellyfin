@@ -126,7 +126,11 @@ namespace MediaBrowser.Controller.Entities.Movies
                 return items;
             }
 
-            return LibraryManager.Sort(items, user, new[] { sortBy }, SortOrder.Ascending);
+            var sortOrderBy = sortBy == ItemSortBy.SortName
+                ? new[] { ItemSortBy.SortName }
+                : new[] { sortBy, ItemSortBy.SortName };
+
+            return LibraryManager.Sort(items, user, sortOrderBy, SortOrder.Ascending);
         }
 
         public override IReadOnlyList<BaseItem> GetChildren(User user, bool includeLinkedChildren, InternalItemsQuery query)

@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Jellyfin.Api.Constants;
 using Jellyfin.Api.Extensions;
+using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
@@ -56,6 +57,40 @@ public static class RequestHelpers
         }
 
         return result;
+    }
+
+    internal static (ItemSortBy OrderBy, SortOrder SortOrder)[] ResolveBoxSetOrderBy(
+        string? displayOrder,
+        IReadOnlyList<(ItemSortBy OrderBy, SortOrder SortOrder)> requestedOrderBy)
+    {
+        if (!Enum.TryParse<ItemSortBy>(displayOrder, ignoreCase: true, out var displaySortBy))
+        {
+            displaySortBy = ItemSortBy.PremiereDate;
+        }
+
+        if (displaySortBy == ItemSortBy.Default)
+        {
+            return requestedOrderBy.ToArray();
+        }
+
+        (ItemSortBy, SortOrder)[] displayOrderBy = displaySortBy == ItemSortBy.SortName
+            ? [(ItemSortBy.SortName, SortOrder.Ascending)]
+            : [(displaySortBy, SortOrder.Ascending), (ItemSortBy.SortName, SortOrder.Ascending)];
+
+        if (requestedOrderBy.Count == 0)
+        {
+            return displayOrderBy;
+        }
+
+        if (displaySortBy != ItemSortBy.SortName
+            && requestedOrderBy.All(static entry =>
+                entry.SortOrder == SortOrder.Ascending
+                && entry.OrderBy is ItemSortBy.IsFolder or ItemSortBy.SortName or ItemSortBy.Name or ItemSortBy.Default))
+        {
+            return displayOrderBy;
+        }
+
+        return requestedOrderBy.ToArray();
     }
 
     /// <summary>

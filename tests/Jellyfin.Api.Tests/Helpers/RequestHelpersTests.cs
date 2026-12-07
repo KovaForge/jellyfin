@@ -20,6 +20,16 @@ namespace Jellyfin.Api.Tests.Helpers
             Assert.Equal(expected, RequestHelpers.GetOrderBy(sortBy, requestedSortOrder));
         }
 
+        [Theory]
+        [MemberData(nameof(ResolveBoxSetOrderBy_TestData))]
+        public static void ResolveBoxSetOrderBy_ReturnsExpectedOrder(
+            string? displayOrder,
+            IReadOnlyList<(ItemSortBy OrderBy, SortOrder SortOrder)> requestedOrderBy,
+            (ItemSortBy OrderBy, SortOrder SortOrder)[] expected)
+        {
+            Assert.Equal(expected, RequestHelpers.ResolveBoxSetOrderBy(displayOrder, requestedOrderBy));
+        }
+
         [Fact]
         public static void GetUserId_IsAdmin()
         {
@@ -133,6 +143,49 @@ namespace Jellyfin.Api.Tests.Helpers
                     (ItemSortBy.SortName, SortOrder.Descending),
                     (ItemSortBy.ProductionYear, SortOrder.Descending),
                 });
+
+            return data;
+        }
+
+        public static TheoryData<string?, IReadOnlyList<(ItemSortBy OrderBy, SortOrder SortOrder)>, (ItemSortBy OrderBy, SortOrder SortOrder)[]> ResolveBoxSetOrderBy_TestData()
+        {
+            var data = new TheoryData<string?, IReadOnlyList<(ItemSortBy OrderBy, SortOrder SortOrder)>, (ItemSortBy OrderBy, SortOrder SortOrder)[]>();
+            var expectedPremiereOrder = new (ItemSortBy OrderBy, SortOrder SortOrder)[]
+            {
+                (ItemSortBy.PremiereDate, SortOrder.Ascending),
+                (ItemSortBy.SortName, SortOrder.Ascending)
+            };
+
+            data.Add("PremiereDate", Array.Empty<(ItemSortBy, SortOrder)>(), expectedPremiereOrder);
+            data.Add(null, Array.Empty<(ItemSortBy, SortOrder)>(), expectedPremiereOrder);
+            data.Add(string.Empty, Array.Empty<(ItemSortBy, SortOrder)>(), expectedPremiereOrder);
+
+            data.Add("PremiereDate", [(ItemSortBy.SortName, SortOrder.Ascending)], expectedPremiereOrder);
+            data.Add("PremiereDate", [(ItemSortBy.Name, SortOrder.Ascending)], expectedPremiereOrder);
+            data.Add("PremiereDate", [(ItemSortBy.IsFolder, SortOrder.Ascending), (ItemSortBy.SortName, SortOrder.Ascending)], expectedPremiereOrder);
+            data.Add("PremiereDate", [(ItemSortBy.IsFolder, SortOrder.Ascending), (ItemSortBy.Name, SortOrder.Ascending)], expectedPremiereOrder);
+            data.Add("PremiereDate", [(ItemSortBy.Default, SortOrder.Ascending)], expectedPremiereOrder);
+
+            data.Add(
+                "PremiereDate",
+                [(ItemSortBy.SortName, SortOrder.Descending)],
+                [(ItemSortBy.SortName, SortOrder.Descending)]);
+            data.Add(
+                "PremiereDate",
+                [(ItemSortBy.PremiereDate, SortOrder.Descending)],
+                [(ItemSortBy.PremiereDate, SortOrder.Descending)]);
+            data.Add(
+                "PremiereDate",
+                [(ItemSortBy.CommunityRating, SortOrder.Descending)],
+                [(ItemSortBy.CommunityRating, SortOrder.Descending)]);
+            data.Add(
+                "PremiereDate",
+                [(ItemSortBy.Random, SortOrder.Ascending)],
+                [(ItemSortBy.Random, SortOrder.Ascending)]);
+
+            data.Add("SortName", Array.Empty<(ItemSortBy, SortOrder)>(), [(ItemSortBy.SortName, SortOrder.Ascending)]);
+            data.Add("SortName", [(ItemSortBy.SortName, SortOrder.Ascending)], [(ItemSortBy.SortName, SortOrder.Ascending)]);
+            data.Add("Default", [(ItemSortBy.SortName, SortOrder.Ascending)], [(ItemSortBy.SortName, SortOrder.Ascending)]);
 
             return data;
         }

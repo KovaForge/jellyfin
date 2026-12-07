@@ -586,6 +586,11 @@ public class ItemsController : BaseJellyfinApiController
             }
         }
 
+        if (folder is BoxSet boxSet)
+        {
+            query.OrderBy = RequestHelpers.ResolveBoxSetOrderBy(boxSet.DisplayOrder, query.OrderBy);
+        }
+
         query.Parent = null;
 
         // At the user root an unfiltered, non-recursive request is a plain listing of the user's libraries
