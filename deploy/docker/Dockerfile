@@ -24,6 +24,7 @@ RUN mv /jellyfin/jellyfin-web /tmp/jellyfin-web \
     && mv /tmp/jellyfin-web /jellyfin/jellyfin-web
 
 COPY --from=server-build /out/ /jellyfin/
+COPY deploy/profile-switcher.js /jellyfin/jellyfin-web/profile-switcher.js
 
 RUN chmod +x /jellyfin/jellyfin \
     && DASHBOARD_CHUNK=$(grep -l 'LabelBuildVersion' /jellyfin/jellyfin-web/index.*.chunk.js) \
@@ -40,6 +41,10 @@ RUN chmod +x /jellyfin/jellyfin \
     && RUNTIME_HASH=$(sha256sum /jellyfin/jellyfin-web/runtime.bundle.js | cut -c1-20) \
     && sed -i -E "s|src=\"runtime\.bundle\.js\?[^\"]*\"|src=\"runtime.bundle.js?${RUNTIME_HASH}\"|" /jellyfin/jellyfin-web/index.html \
     && grep -q "src=\"runtime.bundle.js?${RUNTIME_HASH}\"" /jellyfin/jellyfin-web/index.html
+
+RUN PROFILE_HASH=$(sha256sum /jellyfin/jellyfin-web/profile-switcher.js | cut -c1-20) \
+    && sed -i "s|</body>|<script defer src=\"profile-switcher.js?${PROFILE_HASH}\"></script></body>|" /jellyfin/jellyfin-web/index.html \
+    && grep -q "profile-switcher.js?${PROFILE_HASH}" /jellyfin/jellyfin-web/index.html
 
 ENV DOTNET_TieredPGO=1
 
