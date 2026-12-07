@@ -30,6 +30,7 @@ public static class DtoExtensions
             case CollectionType.books:
                 return [BaseItemKind.Book, BaseItemKind.AudioBook];
             case CollectionType.boxsets:
+            case CollectionType.tvfranchise:
                 return [BaseItemKind.BoxSet];
             case CollectionType.homevideos:
             case CollectionType.photos:

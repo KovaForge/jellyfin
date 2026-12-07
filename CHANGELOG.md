@@ -6,6 +6,10 @@ This changelog covers changes made by KovaForge on top of upstream Jellyfin. For
 
 ## Unreleased
 
+### Added
+
+- A TV Franchise view beside TV Shows, showing collections that contain TV series, such as Star Trek.
+
 ## 12.4.0-kovaforge - 2026-12-07
 
 First KovaForge build, based on Jellyfin 12.4.

@@ -4,6 +4,7 @@ using System.Linq;
 using Jellyfin.Database.Implementations.Entities;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using Moq;
 using Xunit;
@@ -13,6 +14,13 @@ namespace Jellyfin.Server.Implementations.Tests.Entities;
 public sealed class UserViewBuilderTests
 {
     private static readonly User _user = new("view-filter-test", "provider", "reset");
+
+    [Fact]
+    public void ContainsSeries_OnlyMatchesTvCollections()
+    {
+        Assert.True(UserViewBuilder.ContainsSeries([new Series { Name = "Star Trek" }]));
+        Assert.False(UserViewBuilder.ContainsSeries([new Movie { Name = "Star Trek" }]));
+    }
 
     [Fact]
     public void Filter_IsPlayed_CountsAMovieWatchedOnAnAlternateVersionAsPlayed()

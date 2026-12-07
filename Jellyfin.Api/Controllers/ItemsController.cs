@@ -298,7 +298,7 @@ public class ItemsController : BaseJellyfinApiController
             var targetCollectionType = includeItemTypes[0] == BaseItemKind.BoxSet
                 ? CollectionType.boxsets
                 : CollectionType.playlists;
-            if (parentId.HasValue && item is not UserRootFolder && itemCollectionType != targetCollectionType)
+            if (parentId.HasValue && item is not UserRootFolder && itemCollectionType != targetCollectionType && itemCollectionType != CollectionType.tvfranchise)
             {
                 linkedChildAncestorIds = [parentId.Value];
             }
