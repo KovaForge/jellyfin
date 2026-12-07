@@ -109,7 +109,7 @@ namespace Emby.Server.Implementations.Library
                 }
             }
 
-            if (folders.OfType<ICollectionFolder>().Any(i => i.CollectionType == CollectionType.tvshows) && HasTvFranchise(user, folders))
+            if (folders.OfType<ICollectionFolder>().Any(i => i.CollectionType == CollectionType.tvshows) && folders.OfType<ICollectionFolder>().Any(i => i.CollectionType == CollectionType.boxsets))
             {
                 list.Add(_libraryManager.GetNamedView(user, "TV Franchise", CollectionType.tvfranchise, "TV Franchise"));
             }
@@ -161,24 +161,6 @@ namespace Emby.Server.Implementations.Library
                 .ThenBy(sorted.IndexOf)
                 .ThenBy(i => i.SortName)
                 .ToArray();
-        }
-
-        private bool HasTvFranchise(User user, IReadOnlyList<Folder> folders)
-        {
-            var tvFolderIds = folders.OfType<ICollectionFolder>()
-                .Where(i => i.CollectionType == CollectionType.tvshows)
-                .Select(i => i.Id)
-                .ToArray();
-
-            return _libraryManager.GetItemList(new InternalItemsQuery(user)
-            {
-                IncludeItemTypes = [BaseItemKind.BoxSet],
-                Recursive = true,
-                Limit = 1,
-                EnableTotalRecordCount = false,
-                LinkedChildAncestorIds = tvFolderIds,
-                DtoOptions = DtoOptions.StoredColumnsOnly
-            }).Any(i => i.IsVisible(user));
         }
 
         private bool HasVisibleItem(BaseItemKind itemKind, IReadOnlyList<Folder> folders, User user)

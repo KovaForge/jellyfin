@@ -242,13 +242,20 @@ namespace MediaBrowser.Controller.Entities
                 .Select(i => i.Id)
                 .ToArray();
 
+            var seriesIds = _libraryManager.GetItemList(new InternalItemsQuery(user)
+            {
+                IncludeItemTypes = [BaseItemKind.Series],
+                Recursive = true,
+                EnableTotalRecordCount = false,
+                AncestorIds = tvFolderIds
+            }).Select(i => i.Id).ToHashSet();
+
             var boxSets = _libraryManager.GetItemList(new InternalItemsQuery(user)
             {
                 IncludeItemTypes = [BaseItemKind.BoxSet],
                 Recursive = true,
-                EnableTotalRecordCount = false,
-                LinkedChildAncestorIds = tvFolderIds
-            });
+                EnableTotalRecordCount = false
+            }).OfType<Folder>().Where(i => i.LinkedChildren.Any(child => child.ItemId.HasValue && seriesIds.Contains(child.ItemId.Value)));
 
             return GetResult(boxSets, query);
         }
