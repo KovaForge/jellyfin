@@ -1904,8 +1904,7 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            var maxAllowedRating = user.MaxParentalRatingScore;
-            var maxAllowedSubRating = user.MaxParentalRatingSubScore;
+            var (maxAllowedRating, maxAllowedSubRating) = user.GetEffectiveMaxParentalRating();
             var rating = CustomRatingForComparison;
 
             if (string.IsNullOrEmpty(rating))

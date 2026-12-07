@@ -68,5 +68,10 @@ public enum PreferenceKind
     /// <summary>
     /// A list of allowed tags.
     /// </summary>
-    AllowedTags = 12
+    AllowedTags = 12,
+
+    /// <summary>
+    /// The birth year used by Kids mode to calculate the maximum parental rating.
+    /// </summary>
+    KidsBirthYear = 13
 }

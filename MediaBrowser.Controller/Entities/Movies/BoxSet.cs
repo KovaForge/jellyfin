@@ -194,7 +194,7 @@ namespace MediaBrowser.Controller.Entities.Movies
             }
 
             // If user has parental controls, hide the BoxSet when all children are restricted
-            if (user.MaxParentalRatingScore.HasValue)
+            if (user.GetEffectiveMaxParentalRating().Score.HasValue)
             {
                 linkedItems ??= GetLinkedChildren(DtoOptions.StoredColumnsOnly);
                 if (linkedItems.Count > 0 && linkedItems.All(child => !child.IsParentalAllowed(user, true)))

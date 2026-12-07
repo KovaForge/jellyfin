@@ -260,7 +260,7 @@ namespace MediaBrowser.Controller.Playlists
 
         private bool HasParentalAllowedChild(User user)
         {
-            if (!user.MaxParentalRatingScore.HasValue)
+            if (!user.GetEffectiveMaxParentalRating().Score.HasValue)
             {
                 return true;
             }

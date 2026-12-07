@@ -113,6 +113,8 @@ namespace MediaBrowser.Model.Users
 
         public int? MaxParentalSubRating { get; set; }
 
+        public int? KidsBirthYear { get; set; }
+
         public string[] BlockedTags { get; set; }
 
         public string[] AllowedTags { get; set; }

@@ -141,6 +141,45 @@ public static class UserEntityExtensions
     }
 
     /// <summary>
+    /// Gets the birth year configured for Kids mode, if any.
+    /// </summary>
+    /// <param name="entity">The user to check.</param>
+    /// <returns>The configured birth year, or null when Kids mode is not enabled.</returns>
+    public static int? GetKidsBirthYear(this User entity)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        var values = entity.GetPreferenceValues<int>(PreferenceKind.KidsBirthYear);
+        return values.Length == 0 ? null : values[0];
+    }
+
+    /// <summary>
+    /// Gets the effective maximum parental rating, applying Kids mode when a birth year is configured.
+    /// Only the birth year is known, so the minimum possible age in the current year is used.
+    /// </summary>
+    /// <param name="entity">The user to check.</param>
+    /// <param name="today">The date to calculate the age at. Defaults to the local date.</param>
+    /// <returns>The effective rating score and sub-score.</returns>
+    public static (int? Score, int? SubScore) GetEffectiveMaxParentalRating(this User entity, DateTime? today = null)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        var birthYear = entity.GetKidsBirthYear();
+        if (!birthYear.HasValue)
+        {
+            return (entity.MaxParentalRatingScore, entity.MaxParentalRatingSubScore);
+        }
+
+        var minimumAge = (today ?? DateTime.Now).Year - birthYear.Value - 1;
+        return minimumAge switch
+        {
+            >= 18 => (null, null),
+            >= 15 => (15, 3),
+            >= 13 => (14, 1),
+            >= 7 => (10, 1),
+            _ => (0, 0)
+        };
+    }
+
+    /// <summary>
     /// Checks whether this user is currently allowed to use the server.
     /// </summary>
     /// <param name="entity">The entity to update.</param>
@@ -173,7 +212,7 @@ public static class UserEntityExtensions
 
         return !entity.HasPermission(PermissionKind.EnableAllFolders)
             || entity.GetPreference(PreferenceKind.BlockedMediaFolders).Length > 0
-            || entity.MaxParentalRatingScore.HasValue
+            || entity.GetEffectiveMaxParentalRating().Score.HasValue
             || entity.GetPreference(PreferenceKind.BlockedTags).Length > 0
             || entity.GetPreference(PreferenceKind.AllowedTags).Length > 0
             || entity.GetPreference(PreferenceKind.BlockUnratedItems).Length > 0;

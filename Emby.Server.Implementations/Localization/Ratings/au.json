@@ -19,15 +19,15 @@
         {
             "ratingStrings": ["PG"],
             "ratingScore": {
-                "score": 15,
+                "score": 10,
                 "subScore": 1
             }
         },
         {
             "ratingStrings": ["M"],
             "ratingScore": {
-                "score": 15,
-                "subScore": 2
+                "score": 14,
+                "subScore": 1
             }
         },
         {

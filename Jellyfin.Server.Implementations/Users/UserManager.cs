@@ -487,6 +487,7 @@ namespace Jellyfin.Server.Implementations.Users
                 {
                     MaxParentalRating = user.MaxParentalRatingScore,
                     MaxParentalSubRating = user.MaxParentalRatingSubScore,
+                    KidsBirthYear = user.GetKidsBirthYear(),
                     EnableUserPreferenceAccess = user.EnableUserPreferenceAccess,
                     RemoteClientBitrateLimit = user.RemoteClientBitrateLimit ?? 0,
                     AuthenticationProviderId = user.AuthenticationProviderId,
@@ -869,6 +870,12 @@ namespace Jellyfin.Server.Implementations.Users
 
                     user.MaxParentalRatingScore = policy.MaxParentalRating;
                     user.MaxParentalRatingSubScore = policy.MaxParentalSubRating;
+                    if (policy.KidsBirthYear.HasValue && (policy.KidsBirthYear.Value < 1900 || policy.KidsBirthYear.Value > DateTime.UtcNow.Year))
+                    {
+                        throw new ArgumentOutOfRangeException(nameof(policy), "KidsBirthYear must be between 1900 and the current year.");
+                    }
+
+                    user.SetPreference(PreferenceKind.KidsBirthYear, policy.KidsBirthYear.HasValue ? [policy.KidsBirthYear.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)] : []);
                     user.EnableUserPreferenceAccess = policy.EnableUserPreferenceAccess;
                     user.RemoteClientBitrateLimit = policy.RemoteClientBitrateLimit;
                     user.AuthenticationProviderId = policy.AuthenticationProviderId;

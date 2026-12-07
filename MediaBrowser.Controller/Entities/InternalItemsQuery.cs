@@ -524,10 +524,10 @@ namespace MediaBrowser.Controller.Entities
 
         public void SetUser(User user)
         {
-            var maxRating = user.MaxParentalRatingScore;
+            var (maxRating, maxSubRating) = user.GetEffectiveMaxParentalRating();
             if (maxRating.HasValue)
             {
-                MaxParentalRating = new(maxRating.Value, user.MaxParentalRatingSubScore);
+                MaxParentalRating = new(maxRating.Value, maxSubRating);
             }
 
             var other = UnratedItem.Other.ToString();
