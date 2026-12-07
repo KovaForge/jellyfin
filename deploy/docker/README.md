@@ -58,3 +58,17 @@ environment:
 ```
 
 Each immediate subdirectory under a configured root becomes a Jellyfin Collection (`BoxSet`) with its exact folder name, sorted by release date.
+
+## One-Tap Quick Connect & Webhook Alerts
+
+For TV clients (such as Apple TV **Swiftfin**) where typing passwords or 6-digit codes on a remote is inconvenient:
+
+- **One-Tap Approval Page (`/quickconnect`):** Open `<server-url>/quickconnect` on your phone (bookmarkable to Home Screen; reuses your existing Jellyfin Web login in that browser or saves a one-time sign-in). Whenever you select **Quick Connect** on the TV, the pending request appears automatically with **Approve** and **Deny** buttons. Deep links such as `/quickconnect?code=123456` highlight the matching request.
+- **Pending Requests API:**
+  - `GET /QuickConnect/Pending` *(authenticated)* — returns active unauthenticated requests (`code`, `deviceName`, `appName`, `appVersion`, `dateAdded`, without `secret`).
+  - `DELETE /QuickConnect/Pending/{code}` *(authenticated)* — cancels a pending unauthenticated request.
+- **Optional Push Notification Webhook:** Set `JELLYFIN_QUICKCONNECT_WEBHOOK_URL` to receive an instant alert whenever a device calls `POST /QuickConnect/Initiate`:
+  - `JELLYFIN_QUICKCONNECT_WEBHOOK_URL` — target `http://` or `https://` webhook URL (for example, an `ntfy` topic URL or JSON webhook endpoint).
+  - `JELLYFIN_QUICKCONNECT_WEBHOOK_FORMAT` — `json` or `ntfy` (auto-detects `ntfy` when the webhook host contains `ntfy`, otherwise `json`).
+  - `JELLYFIN_QUICKCONNECT_WEBHOOK_TOKEN` — optional Bearer token sent as `Authorization: Bearer <token>`.
+  - `JELLYFIN_QUICKCONNECT_PUBLIC_URL` — optional base URL used to build `approveUrl` (`<public-url>/quickconnect?code=...`); falls back to the incoming request host when unset.

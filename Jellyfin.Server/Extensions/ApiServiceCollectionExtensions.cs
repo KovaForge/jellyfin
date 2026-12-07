@@ -17,6 +17,7 @@ using Jellyfin.Api.Auth.UserPermissionPolicy;
 using Jellyfin.Api.Constants;
 using Jellyfin.Api.Controllers;
 using Jellyfin.Api.Formatters;
+using Jellyfin.Api.Helpers;
 using Jellyfin.Api.ModelBinders;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Enums;
@@ -113,6 +114,7 @@ namespace Jellyfin.Server.Extensions
             IMvcBuilder mvcBuilder = serviceCollection
                 .AddCors()
                 .AddTransient<ICorsPolicyProvider, CorsPolicyProvider>()
+                .AddSingleton<QuickConnectWebhookNotifier>()
                 .Configure<ForwardedHeadersOptions>(options =>
                 {
                     ConfigureForwardHeaders(config, options);

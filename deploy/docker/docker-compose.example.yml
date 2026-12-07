@@ -9,6 +9,11 @@ services:
       - TZ=${TZ:-UTC}
       # Optional: colon- or semicolon-separated movie root paths whose immediate subfolders auto-sync into Jellyfin Collections
       # - JELLYFIN_FOLDER_COLLECTION_PATHS=/media/film-series
+      # Optional: push/webhook notification when a device initiates Quick Connect
+      # - JELLYFIN_QUICKCONNECT_WEBHOOK_URL=https://ntfy.example.com/your-topic
+      # - JELLYFIN_QUICKCONNECT_WEBHOOK_FORMAT=ntfy
+      # - JELLYFIN_QUICKCONNECT_WEBHOOK_TOKEN=your-bearer-token
+      # - JELLYFIN_QUICKCONNECT_PUBLIC_URL=https://media.example.com
     volumes:
       - ${JELLYFIN_CONFIG_DIR:-./config}:/config
       - ${JELLYFIN_CACHE_DIR:-./cache}:/cache

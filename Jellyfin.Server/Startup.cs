@@ -20,6 +20,7 @@ using Jellyfin.Server.Extensions;
 using Jellyfin.Server.HealthChecks;
 using Jellyfin.Server.Implementations.Extensions;
 using Jellyfin.Server.Implementations.Users;
+using Jellyfin.Server.QuickConnect;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Extensions;
@@ -259,6 +260,7 @@ namespace Jellyfin.Server
 
                 mainApp.UseEndpoints(endpoints =>
                 {
+                    endpoints.MapGet("/quickconnect", QuickConnectApprovalPage.HandleAsync);
                     endpoints.MapControllers();
                     if (_serverConfigurationManager.Configuration.EnableMetrics)
                     {
