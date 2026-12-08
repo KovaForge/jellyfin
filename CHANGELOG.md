@@ -9,7 +9,7 @@ This changelog covers changes made by KovaForge on top of upstream Jellyfin. For
 ### Added
 
 - A TV Franchise view beside TV Shows, showing collections that contain TV series, such as Star Trek.
-- Quick profile switching in Jellyfin Web between Parents, Lionel and Khloe. Switching to Parents asks for the Parents password.
+- Quick profile switching from the Jellyfin Web user menu between Parents, Lionel and Khloe. Switching to Parents asks for the Parents password.
 - Kids mode profiles. Set a birth year in the user policy and Jellyfin automatically limits media to an age-suitable parental rating, progressing as the child gets older.
 
 ## 12.4.0-kovaforge - 2026-12-07

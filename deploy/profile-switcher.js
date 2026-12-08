@@ -61,11 +61,59 @@
         window.location.reload();
     }
 
-    async function init() {
-        if (!currentServer() || document.getElementById("kovaforge-profile-switcher")) {
+    function menuItem(template, text, onClick, indent) {
+        var item = template.cloneNode(true);
+        item.removeAttribute("href");
+        item.removeAttribute("id");
+        item.textContent = text;
+        item.style.cursor = "pointer";
+        if (indent) {
+            item.style.paddingLeft = "3.5rem";
+        }
+        item.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            onClick();
+        }, true);
+        return item;
+    }
+
+    function insertIntoUserMenu(users) {
+        if (document.getElementById("kovaforge-switch-user")) {
+            return;
+        }
+        var items = Array.from(document.querySelectorAll("[role=menuitem], li, a, button"));
+        var signOut = items.find(function (item) { return item.textContent.trim() === "Sign Out"; });
+        var profile = items.find(function (item) { return item.textContent.trim() === "Profile"; });
+        if (!signOut || !profile) {
+            return;
+        }
+        var menu = signOut.closest("[role=menu], ul") || signOut.parentElement;
+        if (!menu) {
             return;
         }
 
+        var currentId = (currentServer() || {}).UserId;
+        var section = document.createElement("div");
+        section.id = "kovaforge-switch-user";
+        var heading = menuItem(profile, "Switch User", function () {}, false);
+        heading.style.fontWeight = "600";
+        heading.style.cursor = "default";
+        section.appendChild(heading);
+        users.forEach(function (user) {
+            section.appendChild(menuItem(profile, (user.Id === currentId ? "✓ " : "") + user.Name, function () {
+                if (user.Id !== currentId) {
+                    switchProfile(user);
+                }
+            }, true));
+        });
+        menu.insertBefore(section, signOut);
+    }
+
+    async function init() {
+        if (!currentServer()) {
+            return;
+        }
         var response = await fetch("Users/Public");
         if (!response.ok) {
             return;
@@ -74,49 +122,13 @@
         if (!Array.isArray(users) || users.length < 2) {
             return;
         }
-
         var order = { Parents: 0, Lionel: 1, Khloe: 2 };
         users.sort(function (a, b) {
             return (order[a.Name] ?? 99) - (order[b.Name] ?? 99) || a.Name.localeCompare(b.Name);
         });
-
-        var currentId = (currentServer() || {}).UserId;
-        var current = users.find(function (user) { return user.Id === currentId; });
-        var root = document.createElement("div");
-        root.id = "kovaforge-profile-switcher";
-        root.style.cssText = "position:fixed;right:1rem;bottom:1rem;z-index:9999;font-family:inherit";
-
-        var menu = document.createElement("div");
-        menu.style.cssText = "display:none;margin-bottom:.5rem;padding:.4rem;background:#202020;border:1px solid rgba(255,255,255,.18);border-radius:.6rem;box-shadow:0 8px 28px rgba(0,0,0,.45)";
-        users.forEach(function (user) {
-            var item = document.createElement("button");
-            item.type = "button";
-            item.textContent = (user.Id === currentId ? "✓ " : "") + user.Name;
-            item.style.cssText = "display:block;width:100%;padding:.65rem .9rem;border:0;border-radius:.4rem;background:transparent;color:#fff;text-align:left;font-size:1rem;cursor:pointer";
-            item.onmouseenter = function () { item.style.background = "rgba(255,255,255,.12)"; };
-            item.onmouseleave = function () { item.style.background = "transparent"; };
-            item.onclick = function () {
-                if (user.Id !== currentId) {
-                    switchProfile(user);
-                } else {
-                    menu.style.display = "none";
-                }
-            };
-            menu.appendChild(item);
-        });
-
-        var button = document.createElement("button");
-        button.type = "button";
-        button.textContent = current ? current.Name + " ▾" : "Profiles ▾";
-        button.setAttribute("aria-label", "Switch profile");
-        button.style.cssText = "padding:.65rem 1rem;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#202020;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.45);font-size:1rem;cursor:pointer";
-        button.onclick = function () {
-            menu.style.display = menu.style.display === "none" ? "block" : "none";
-        };
-
-        root.appendChild(menu);
-        root.appendChild(button);
-        document.body.appendChild(root);
+        insertIntoUserMenu(users);
+        new MutationObserver(function () { insertIntoUserMenu(users); })
+            .observe(document.body, { childList: true, subtree: true });
     }
 
     if (document.readyState === "loading") {
