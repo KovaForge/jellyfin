@@ -32,7 +32,7 @@
             }
         }
 
-        var response = await fetch("Users/AuthenticateByName", {
+        var response = await fetch(new URL("../Users/AuthenticateByName", window.location.href), {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -114,7 +114,7 @@
         if (!currentServer()) {
             return;
         }
-        var response = await fetch("Users/Public");
+        var response = await fetch(new URL("../Users/Public", window.location.href));
         if (!response.ok) {
             return;
         }
