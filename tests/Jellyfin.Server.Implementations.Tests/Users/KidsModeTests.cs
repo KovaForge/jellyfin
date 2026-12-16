@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
@@ -16,7 +17,7 @@ public class KidsModeTests
     public void GetEffectiveMaxParentalRating_UsesMinimumAgeFromBirthYear(int birthYear, int score, int subScore)
     {
         var user = new User("kid", "auth", "reset");
-        user.SetPreference(PreferenceKind.KidsBirthYear, [birthYear.ToString()]);
+        user.SetPreference(PreferenceKind.KidsBirthYear, [birthYear.ToString(CultureInfo.InvariantCulture)]);
 
         Assert.Equal((score, subScore), user.GetEffectiveMaxParentalRating(new DateTime(2026, 12, 8)));
     }

@@ -222,6 +222,21 @@ public class DtoServiceTests
             Times.Never);
     }
 
+    [Fact]
+    public void GetBaseItemDto_TvFranchiseUserView_MapsCollectionTypeToBoxsets()
+    {
+        var tvFranchiseView = new UserView
+        {
+            Id = Guid.NewGuid(),
+            Name = "TV Franchise",
+            ViewType = CollectionType.tvfranchise
+        };
+
+        var dto = _dtoService.GetBaseItemDto(tvFranchiseView, new DtoOptions(false) { EnableImages = false });
+
+        Assert.Equal(CollectionType.boxsets, dto.CollectionType);
+    }
+
     private static CollectionFolder BuildLibrary(CollectionType? collectionType)
     {
         return new CollectionFolder
