@@ -83,3 +83,18 @@ Under **Dashboard → Server → Host Blending** (and automatically during initi
 
 - **One-click adaptation (`GET /System/HostBlending`, `POST /System/HostBlending/Apply`):** Recommends and applies host-compatible hardware acceleration (`nvenc`, `qsv`, `vaapi`, or safe `none` for legacy GPUs), transcode throttling, segment cleanup, encoding threads, x264 preset, image encoding limit, and library scan concurrency.
 - **Built-in runtime & Skia optimisations:** ReadyToRun compilation + Dynamic PGO (`DOTNET_TieredPGO=1`), SIMD-accelerated `SkiaEncoder.SharpenInPlace`, and diff-before-write collection syncing.
+
+## Watchlist
+
+Each profile has its own **Watchlist** view, which appears once a title is saved. Save a movie or series with the bookmark button on its page in the web client.
+
+An external save-for-later app can keep its titles there too. Send the complete list with an administrator API key; entries saved in Jellyfin are not affected:
+
+```bash
+curl -fsS -X PUT "<server-url>/Watchlist/Sources/later?userId=<user-id>" \
+  -H 'Authorization: MediaBrowser Token="<api-key>"' \
+  -H 'Content-Type: application/json' \
+  -d '[{"Key":"1","Name":"Margin Call","Type":"Movie","ProductionYear":2011,"ProviderIds":{"Tmdb":"50839"}}]'
+```
+
+Lists are stored in `data/watchlists` inside the config volume. See [JFIP012](../../docs/proposals/JFIP012-later-watchlist.md) for how availability is decided.

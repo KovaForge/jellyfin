@@ -15,7 +15,7 @@ Each JFIP describes one coherent difference between this fork and [jellyfin/jell
 | [009](JFIP009-kids-mode.md) | Kids mode | Implemented |
 | [010](JFIP010-quick-profile-switching.md) | Quick profile switching | Implemented |
 | [011](JFIP011-later-collection-sync.md) | Later collection sync | Implemented outside this repository |
-| [012](JFIP012-later-watchlist.md) | Later Watchlist with library availability | Proposed |
+| [012](JFIP012-later-watchlist.md) | Later Watchlist with library availability | Implemented |
 
 Commit `1701456b40` added the fork changelog and has no proposal of its own.
 

@@ -1,6 +1,6 @@
 # JFIP012: Later Watchlist with library availability
 
-- **Status:** Proposed
+- **Status:** Implemented
 - **Upstream baseline:** Jellyfin `v12.4`, `release-12.z` at `c6cdad952b` (merged into the fork first, see the [index](README.md))
 - **Supersedes:** the presentation in [JFIP011](JFIP011-later-collection-sync.md)
 
@@ -60,3 +60,7 @@ A collection can hold only library items. Saved titles that are missing from the
 ## Out of scope
 
 Requesting or downloading titles, a separate service, and season or episode level saves.
+
+## Evidence
+
+`WatchlistManagerTests` covers matching, availability, hidden items, per-profile storage and source replacement. `WatchlistControllerTests` covers the API and the view on a running server. `DtoServiceTests` pins the reported collection type: the view is reported as `folders`, because generated clients fail on a type they do not know. The connector has its own tests in the Later app.

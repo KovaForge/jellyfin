@@ -24,7 +24,7 @@ RUN mv /jellyfin/jellyfin-web /tmp/jellyfin-web \
     && mv /tmp/jellyfin-web /jellyfin/jellyfin-web
 
 COPY --from=server-build /out/ /jellyfin/
-COPY deploy/profile-switcher.js /jellyfin/jellyfin-web/profile-switcher.js
+COPY deploy/profile-switcher.js deploy/watchlist.js /jellyfin/jellyfin-web/
 
 RUN chmod +x /jellyfin/jellyfin \
     && DASHBOARD_CHUNK=$(grep -l 'LabelBuildVersion' /jellyfin/jellyfin-web/index.*.chunk.js) \
@@ -42,9 +42,12 @@ RUN chmod +x /jellyfin/jellyfin \
     && sed -i -E "s|src=\"runtime\.bundle\.js\?[^\"]*\"|src=\"runtime.bundle.js?${RUNTIME_HASH}\"|" /jellyfin/jellyfin-web/index.html \
     && grep -q "src=\"runtime.bundle.js?${RUNTIME_HASH}\"" /jellyfin/jellyfin-web/index.html
 
-RUN PROFILE_HASH=$(sha256sum /jellyfin/jellyfin-web/profile-switcher.js | cut -c1-20) \
-    && sed -i "s|</body>|<script defer src=\"profile-switcher.js?${PROFILE_HASH}\"></script></body>|" /jellyfin/jellyfin-web/index.html \
-    && grep -q "profile-switcher.js?${PROFILE_HASH}" /jellyfin/jellyfin-web/index.html
+RUN for SCRIPT in profile-switcher.js watchlist.js; do \
+        SCRIPT_HASH=$(sha256sum "/jellyfin/jellyfin-web/${SCRIPT}" | cut -c1-20) \
+        && sed -i "s|</body>|<script defer src=\"${SCRIPT}?${SCRIPT_HASH}\"></script></body>|" /jellyfin/jellyfin-web/index.html \
+        && grep -q "${SCRIPT}?${SCRIPT_HASH}" /jellyfin/jellyfin-web/index.html \
+        || exit 1; \
+    done
 
 ENV DOTNET_TieredPGO=1
 
