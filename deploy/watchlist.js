@@ -15,6 +15,8 @@
     var watchlist = null;
     var watchlistUser = null;
     var pending = null;
+    var pendingUser = null;
+    var lastPlace = null;
 
     function session() {
         var servers;
@@ -45,12 +47,21 @@
         if (!force && watchlist && watchlistUser === current.UserId) {
             return Promise.resolve(watchlist);
         }
-        if (!pending) {
-            pending = api("Watchlist").then(function (result) {
-                watchlist = result;
-                watchlistUser = current.UserId;
+        if (!pending || pendingUser !== current.UserId) {
+            var request = api("Watchlist").then(function (result) {
+                // A profile switch while loading must not show the previous profile's list.
+                if (pending === request) {
+                    watchlist = result;
+                    watchlistUser = current.UserId;
+                }
                 return result;
-            }).finally(function () { pending = null; });
+            }).finally(function () {
+                if (pending === request) {
+                    pending = null;
+                }
+            });
+            pending = request;
+            pendingUser = current.UserId;
         }
         return pending;
     }
@@ -193,7 +204,7 @@
     function showBoard(current) {
         var existing = document.getElementById(BOARD_ID);
         var active = watchlist && current.name === "list" && current.query.get("parentId") === watchlist.ViewId;
-        var page = active && document.querySelector(".page.itemsPage:not(.hide), .page.libraryPage:not(.hide)");
+        var page = active && document.querySelector(".page.libraryPage:not(.hide)");
         if (!page) {
             if (existing) {
                 existing.parentElement.classList.remove("kf-wl-active");
@@ -202,6 +213,10 @@
             return;
         }
         if (existing && existing.parentElement === page && existing.kfData === watchlist) {
+            // Adding a class that is already there still notifies the observer, which would loop forever.
+            if (!page.classList.contains("kf-wl-active")) {
+                page.classList.add("kf-wl-active");
+            }
             return;
         }
         if (existing) {
@@ -228,7 +243,7 @@
             return;
         }
 
-        var button = element("button", "button-flat detailButton");
+        var button = element("button", "button-flat detailButton emby-button");
         button.id = BUTTON_ID;
         button.type = "button";
         button.dataset.itemId = itemId;
@@ -249,7 +264,9 @@
         var label = external ? "On Watchlist, saved in Later" : entry ? "Remove from Watchlist" : "Add to Watchlist";
         var icon = element("span", "material-icons detailButton-icon " + (entry ? "bookmark" : "bookmark_border"));
         icon.setAttribute("aria-hidden", "true");
-        button.replaceChildren(icon);
+        var content = element("div", "detailButton-content");
+        content.appendChild(icon);
+        button.replaceChildren(content);
         button.title = label;
         button.setAttribute("aria-label", label);
         button.disabled = Boolean(external);
@@ -266,21 +283,26 @@
     }
 
     function update() {
-        if (!session() || !watchlist) {
+        var current = session();
+        if (!current || !watchlist || watchlistUser !== current.UserId) {
             return;
         }
-        var current = route();
-        showBoard(current);
-        showButton(current);
+        var place = route();
+        showBoard(place);
+        showButton(place);
     }
 
-    function refresh() {
-        // Availability can change while the app stays open, so opening the page always asks again.
-        var stale = route().name === "list" || !watchlist || watchlistUser !== (session() || {}).UserId;
-        if (watchlist && watchlistUser !== (session() || {}).UserId) {
-            watchlist = null;
+    // The web client navigates with pushState, which raises no event, so page changes are noticed here.
+    function follow() {
+        var current = session();
+        var place = current && current.UserId + window.location.hash;
+        if (!place || place === lastPlace) {
+            update();
+            return;
         }
-        load(stale).then(update).catch(function (error) { console.warn("Watchlist: could not load", error); });
+        lastPlace = place;
+        // Availability can change while the app stays open, so opening the page always asks again.
+        load(route().name === "list").then(update).catch(function (error) { console.warn("Watchlist: could not load", error); });
     }
 
     function init() {
@@ -288,6 +310,7 @@
         style.textContent = [
             ".kf-wl-active>:not(#" + BOARD_ID + "){display:none!important}",
             "#" + BOARD_ID + "{padding-top:1em}",
+            "#" + BUTTON_ID + "{color:inherit}",
             ".kf-wl-filters{display:flex;gap:.5em;flex-wrap:wrap;margin:0 0 1.2em}",
             "#" + BOARD_ID + " button{font:inherit;color:inherit;cursor:pointer;border:1px solid rgba(128,128,128,.5);border-radius:.4em;background:rgba(128,128,128,.18);padding:.45em .9em;min-height:2.6em}",
             "#" + BOARD_ID + " button[aria-pressed=true],#" + BOARD_ID + " .kf-wl-play{background:#00739c;border-color:#00739c;color:#fff}",
@@ -305,9 +328,8 @@
         ].join("");
         document.head.appendChild(style);
 
-        window.addEventListener("hashchange", refresh);
-        new MutationObserver(update).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-        refresh();
+        new MutationObserver(follow).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+        follow();
     }
 
     if (document.readyState === "loading") {
