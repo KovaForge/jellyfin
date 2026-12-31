@@ -1211,9 +1211,13 @@ namespace Emby.Server.Implementations.Dto
 
             if (item is IHasCollectionType hasCollectionType)
             {
-                dto.CollectionType = hasCollectionType.CollectionType == CollectionType.tvfranchise
-                    ? CollectionType.boxsets
-                    : hasCollectionType.CollectionType;
+                // Generated clients fail on collection types they do not know, so report the closest standard one.
+                dto.CollectionType = hasCollectionType.CollectionType switch
+                {
+                    CollectionType.tvfranchise => CollectionType.boxsets,
+                    CollectionType.watchlist => CollectionType.folders,
+                    _ => hasCollectionType.CollectionType
+                };
             }
 
             if (options.ContainsField(ItemFields.RemoteTrailers))

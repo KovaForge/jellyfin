@@ -17,6 +17,7 @@ using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.LiveTv;
+using MediaBrowser.Controller.Watchlists;
 using MediaBrowser.Model.Channels;
 using MediaBrowser.Model.Globalization;
 using MediaBrowser.Model.Library;
@@ -32,14 +33,16 @@ namespace Emby.Server.Implementations.Library
         private readonly IChannelManager _channelManager;
         private readonly ILiveTvManager _liveTvManager;
         private readonly IServerConfigurationManager _config;
+        private readonly IWatchlistManager _watchlistManager;
 
-        public UserViewManager(ILibraryManager libraryManager, ILocalizationManager localizationManager, IChannelManager channelManager, ILiveTvManager liveTvManager, IServerConfigurationManager config)
+        public UserViewManager(ILibraryManager libraryManager, ILocalizationManager localizationManager, IChannelManager channelManager, ILiveTvManager liveTvManager, IServerConfigurationManager config, IWatchlistManager watchlistManager)
         {
             _libraryManager = libraryManager;
             _localizationManager = localizationManager;
             _channelManager = channelManager;
             _liveTvManager = liveTvManager;
             _config = config;
+            _watchlistManager = watchlistManager;
         }
 
         public Folder[] GetUserViews(UserViewQuery query)
@@ -112,6 +115,11 @@ namespace Emby.Server.Implementations.Library
             if (folders.OfType<ICollectionFolder>().Any(i => i.CollectionType == CollectionType.tvshows) && folders.OfType<ICollectionFolder>().Any(i => i.CollectionType == CollectionType.boxsets))
             {
                 list.Add(_libraryManager.GetNamedView(user, "TV Franchise", CollectionType.tvfranchise, "TV Franchise"));
+            }
+
+            if (_watchlistManager.HasEntries(user))
+            {
+                list.Add(_libraryManager.GetNamedView(user, "Watchlist", CollectionType.watchlist, "Watchlist"));
             }
 
             if (_config.Configuration.EnableFolderView)

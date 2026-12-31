@@ -40,6 +40,7 @@ using Emby.Server.Implementations.Session;
 using Emby.Server.Implementations.SyncPlay;
 using Emby.Server.Implementations.TV;
 using Emby.Server.Implementations.Updates;
+using Emby.Server.Implementations.Watchlists;
 using Jellyfin.Api.Helpers;
 using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Enums;
@@ -86,6 +87,7 @@ using MediaBrowser.Controller.Sorting;
 using MediaBrowser.Controller.Subtitles;
 using MediaBrowser.Controller.SyncPlay;
 using MediaBrowser.Controller.TV;
+using MediaBrowser.Controller.Watchlists;
 using MediaBrowser.LocalMetadata.Savers;
 using MediaBrowser.MediaEncoding.BdInfo;
 using MediaBrowser.MediaEncoding.Subtitles;
@@ -598,6 +600,8 @@ namespace Emby.Server.Implementations
             serviceCollection.AddSingleton<IImageProcessor, ImageProcessor>();
 
             serviceCollection.AddSingleton<ITVSeriesManager, TVSeriesManager>();
+            serviceCollection.AddSingleton<IAiredSeasonProvider, TmdbAiredSeasonProvider>();
+            serviceCollection.AddSingleton<IWatchlistManager, WatchlistManager>();
 
             serviceCollection.AddSingleton<IMediaSourceManager, MediaSourceManager>();
 
@@ -716,6 +720,7 @@ namespace Emby.Server.Implementations
             Folder.LimitedConcurrencyLibraryScheduler = Resolve<ILimitedConcurrencyLibraryScheduler>();
             Episode.MediaEncoder = Resolve<IMediaEncoder>();
             UserView.TVSeriesManager = Resolve<ITVSeriesManager>();
+            UserView.WatchlistManager = Resolve<IWatchlistManager>();
             Video.RecordingsManager = Resolve<IRecordingsManager>();
         }
 

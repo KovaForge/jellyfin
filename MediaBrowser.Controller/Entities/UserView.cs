@@ -13,6 +13,7 @@ using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Extensions;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Controller.TV;
+using MediaBrowser.Controller.Watchlists;
 using MediaBrowser.Model.Querying;
 
 namespace MediaBrowser.Controller.Entities
@@ -37,6 +38,8 @@ namespace MediaBrowser.Controller.Entities
         };
 
         public static ITVSeriesManager TVSeriesManager { get; set; }
+
+        public static IWatchlistManager WatchlistManager { get; set; }
 
         /// <summary>
         /// Gets or sets the view type.

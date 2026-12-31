@@ -167,5 +167,11 @@ public enum CollectionType
     /// Tv franchise collection.
     /// </summary>
     [OpenApiIgnoreEnum]
-    tvfranchise = 116
+    tvfranchise = 116,
+
+    /// <summary>
+    /// Watchlist collection.
+    /// </summary>
+    [OpenApiIgnoreEnum]
+    watchlist = 117
 }

@@ -113,6 +113,9 @@ namespace MediaBrowser.Controller.Entities
                 case CollectionType.tvfranchise:
                     return GetTvFranchises(user, query);
 
+                case CollectionType.watchlist:
+                    return GetWatchlist(user, query);
+
                 case CollectionType.tvfavoriteepisodes:
                     return GetFavoriteEpisodes(queryParent, user, query);
 
@@ -258,6 +261,24 @@ namespace MediaBrowser.Controller.Entities
             }).OfType<Folder>().Where(i => i.LinkedChildren.Any(child => child.ItemId.HasValue && seriesIds.Contains(child.ItemId.Value)));
 
             return GetResult(boxSets, query);
+        }
+
+        private QueryResult<BaseItem> GetWatchlist(User user, InternalItemsQuery query)
+        {
+            // An empty id list would mean "no filter" to the query.
+            var ids = user is null ? [] : UserView.WatchlistManager.GetLibraryItemIds(user);
+            if (ids.Count == 0)
+            {
+                return new QueryResult<BaseItem>();
+            }
+
+            query.ItemIds = ids.ToArray();
+            query.Parent = null;
+            query.Recursive = true;
+            query.CollapseBoxSetItems = false;
+            query.SetUser(user);
+
+            return _libraryManager.GetItemsResult(query);
         }
 
         private QueryResult<BaseItem> GetMovieLatest(Folder parent, User user, InternalItemsQuery query)

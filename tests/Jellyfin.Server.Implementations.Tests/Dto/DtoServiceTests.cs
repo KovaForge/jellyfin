@@ -222,19 +222,21 @@ public class DtoServiceTests
             Times.Never);
     }
 
-    [Fact]
-    public void GetBaseItemDto_TvFranchiseUserView_MapsCollectionTypeToBoxsets()
+    [Theory]
+    [InlineData(CollectionType.tvfranchise, CollectionType.boxsets)]
+    [InlineData(CollectionType.watchlist, CollectionType.folders)]
+    public void GetBaseItemDto_ForkUserView_ReportsAStandardCollectionType(CollectionType viewType, CollectionType expected)
     {
         var tvFranchiseView = new UserView
         {
             Id = Guid.NewGuid(),
             Name = "TV Franchise",
-            ViewType = CollectionType.tvfranchise
+            ViewType = viewType
         };
 
         var dto = _dtoService.GetBaseItemDto(tvFranchiseView, new DtoOptions(false) { EnableImages = false });
 
-        Assert.Equal(CollectionType.boxsets, dto.CollectionType);
+        Assert.Equal(expected, dto.CollectionType);
     }
 
     private static CollectionFolder BuildLibrary(CollectionType? collectionType)
