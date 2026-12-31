@@ -17,7 +17,7 @@ Turn franchise folders into Jellyfin collections, with better matching, artwork 
 
 ## Design
 
-`FolderCollectionPostScanTask` only adds missing movies. A later change made it compare before writing, so an unchanged scan does not rewrite collections. `RequestHelpers.ResolveBoxSetOrderBy` replaces only default client sorts; an explicit user sort still wins.
+`FolderCollectionPostScanTask` only adds missing movies. A later change made it compare before writing, so an unchanged scan does not rewrite collections. `RequestHelpers.ResolveBoxSetOrderBy` replaces a request sorted only by folder, name or sort name, all ascending, because clients send that as their default. A user who picks ascending name order in such a collection therefore still gets release order. Every other sort is kept.
 
 ## Evidence
 

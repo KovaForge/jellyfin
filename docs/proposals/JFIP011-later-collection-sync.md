@@ -14,13 +14,13 @@ A scheduled connector matches active movie and TV entries in Later against the l
 
 ## Design
 
-The generator is not in this repository. It was confirmed in the Later app's own connector, which calls `POST /Collections` and `/Collections/{id}/Items` with an API key every six hours. The folder task in JFIP003 does not create it: there is no matching folder.
+The generator is not in this repository. It is `apps/later/connector/jellyfin_sync.py` in the Later app, which calls `POST /Collections` and `/Collections/{id}/Items` with an API key. `later-jellyfin-sync.timer` in the same folder runs it every six hours. It is independent of the folder task in JFIP003.
 
 It matches by an IMDb or TMDb link first, then by normalised title and year.
 
 ## Evidence
 
-The connector source, its scheduled runs and the collection's creation time agree. The connector has its own unit tests.
+`sync_collection` in the connector creates and updates the collection, and `test_jellyfin_sync.py` covers the matching.
 
 ## Upstream compatibility
 
@@ -30,6 +30,6 @@ None. It uses the public API only.
 
 - Titles that are not in the library are dropped, so most of the list can be invisible in Jellyfin.
 - The collection is shared by every profile that can see its contents.
-- The generic name matched an unrelated TMDb collection, which gave it the wrong artwork and overview.
+- Jellyfin looks up collection metadata by name, so a generic name can receive the artwork and overview of an unrelated TMDb collection.
 
 JFIP012 replaces this presentation.
