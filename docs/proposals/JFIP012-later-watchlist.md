@@ -34,7 +34,7 @@ A collection can hold only library items. Saved titles that are missing from the
 
 **Storage.** One JSON file per profile under the server data folder, replaced atomically. There is no database migration, so upstream schema changes cannot conflict and rolling back leaves the database untouched.
 
-**Matching.** A provider ID (TMDb, IMDb or TVDb) plus the media type. TMDb numbers movies and series separately, so the type is always part of the key. Only when a library item has no TMDb or IMDb ID does an exact match on title, year and type apply.
+**Matching.** A provider ID (TMDb, IMDb or TVDb) plus the media type. TMDb numbers movies and series separately, so the type is always part of the key. Only when a library item has none of these IDs does an exact match on title, year and type apply.
 
 **Access.** Every match goes through the item's own visibility check, so library access, blocked tags and Kids mode decide what is returned. A saved title that exists but is not visible to the profile is left out completely. Reporting it as "Not in library" would be wrong, and naming it would leak it. The entry stays saved.
 
@@ -55,7 +55,7 @@ A collection can hold only library items. Saved titles that are missing from the
 
 1. The connector sends every active Later title, matched or not, to the profile chosen in its settings.
 2. A parity check confirms that every saved title is on the Watchlist and that every item in the generated collection is there as a library item.
-3. Only then is the generated Later collection removed. Other collections are never touched. If the server has no Watchlist API, the connector keeps maintaining the collection, so a rollback restores the old behaviour.
+3. Only then is the generated Later collection removed. It is chosen by its ID, not its name, every direct member is checked, and its contents are saved to a file first. Other collections are never touched. If the server has no Watchlist API, the connector keeps maintaining the collection, so a rollback restores the old behaviour.
 
 ## Out of scope
 

@@ -272,6 +272,7 @@ public class WatchlistManager : IWatchlistManager
             IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series],
             HasTmdbId = false,
             HasImdbId = false,
+            HasTvdbId = false,
             IsVirtualItem = false,
             Recursive = true
         }).ToList();

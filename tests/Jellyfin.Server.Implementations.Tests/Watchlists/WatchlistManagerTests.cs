@@ -88,11 +88,14 @@ public sealed class WatchlistManagerTests : IDisposable
         Assert.Equal(matches, Assert.Single(await GetItemsAsync()).ItemId.HasValue);
     }
 
-    [Fact]
-    public async Task GetItems_IdentifiedLibraryItem_IsNotMatchedByTitle()
+    [Theory]
+    [InlineData("Tmdb")]
+    [InlineData("Imdb")]
+    [InlineData("Tvdb")]
+    public async Task GetItems_IdentifiedLibraryItem_IsNotMatchedByTitle(string provider)
     {
-        _library.Add(CreateMovie("The Beach", 2000, ids: Ids("Tmdb", "1907")));
-        Replace(Title("a", "The Beach", BaseItemKind.Movie, 2000, Ids("Tmdb", "999")));
+        _library.Add(CreateMovie("The Beach", 2000, ids: Ids(provider, "1907")));
+        Replace(Title("a", "The Beach", BaseItemKind.Movie, 2000, Ids(provider, "999")));
 
         Assert.Equal(WatchlistAvailability.NotInLibrary, Assert.Single(await GetItemsAsync()).Availability);
     }
@@ -293,6 +296,8 @@ public sealed class WatchlistManagerTests : IDisposable
 
         Assert.False(query.HasTmdbId);
         Assert.False(query.HasImdbId);
-        return _library.Where(item => !item.ProviderIds.ContainsKey("Tmdb") && !item.ProviderIds.ContainsKey("Imdb")).ToList();
+        return _library.Where(item => !item.ProviderIds.ContainsKey("Tmdb")
+            && !item.ProviderIds.ContainsKey("Imdb")
+            && !(query.HasTvdbId == false && item.ProviderIds.ContainsKey("Tvdb"))).ToList();
     }
 }
