@@ -83,7 +83,7 @@ namespace Jellyfin.Server.Integration.Tests.Controllers
 
             var data = await response.Content.ReadFromJsonAsync<ConfigurationPageInfo[]>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(data);
-            Assert.Empty(data);
+            Assert.Equal("Host Blending", Assert.Single(data).DisplayName);
         }
     }
 }
