@@ -200,6 +200,11 @@
         board.replaceChildren(filters, shown.length ? grid : element("p", "", "Nothing saved here yet."));
     }
 
+    function removeBoard(board) {
+        board.parentElement.classList.remove("kf-wl-active");
+        board.remove();
+    }
+
     // The board covers the standard list on the Watchlist view's own page, which keeps back, header and links working.
     function showBoard(current) {
         var existing = document.getElementById(BOARD_ID);
@@ -207,8 +212,7 @@
         var page = active && document.querySelector(".page.libraryPage:not(.hide)");
         if (!page) {
             if (existing) {
-                existing.parentElement.classList.remove("kf-wl-active");
-                existing.remove();
+                removeBoard(existing);
             }
             return;
         }
@@ -220,8 +224,7 @@
             return;
         }
         if (existing) {
-            existing.parentElement.classList.remove("kf-wl-active");
-            existing.remove();
+            removeBoard(existing);
         }
         var board = element("div", "padded-left padded-right padded-bottom-page");
         board.id = BOARD_ID;
@@ -285,6 +288,15 @@
     function update() {
         var current = session();
         if (!current || !watchlist || watchlistUser !== current.UserId) {
+            // Nothing of the previous profile may stay on screen, even when the next list is slow or fails.
+            var board = document.getElementById(BOARD_ID);
+            var button = document.getElementById(BUTTON_ID);
+            if (board) {
+                removeBoard(board);
+            }
+            if (button) {
+                button.remove();
+            }
             return;
         }
         var place = route();
@@ -301,6 +313,9 @@
             return;
         }
         lastPlace = place;
+        if (watchlistUser !== current.UserId) {
+            update();
+        }
         // Availability can change while the app stays open, so opening the page always asks again.
         load(route().name === "list").then(update).catch(function (error) { console.warn("Watchlist: could not load", error); });
     }
